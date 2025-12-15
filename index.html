@@ -1,0 +1,260 @@
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Bubble Math Magic</title>
+    <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --primary-color: #6366f1;
+        --bg-gradient-start: #7dd3fc;
+        --bg-gradient-end: #e0f2fe;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Comic Neue', cursive, sans-serif;
+        overflow: hidden;
+        background: linear-gradient(180deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+        height: 100vh;
+        width: 100vw;
+      }
+
+      #root {
+        height: 100%;
+        width: 100%;
+      }
+
+      .app-container {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        width: 100%;
+        position: relative;
+      }
+
+      /* Desktop / Landscape Layout: Row Direction */
+      @media (min-width: 768px) {
+        .app-container {
+          flex-direction: row;
+        }
+      }
+
+      .header {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 60; /* Increased to be above input-area (20) and effects (50) */
+        pointer-events: none; /* Let clicks pass through to background */
+      }
+      
+      .header > * {
+        pointer-events: auto;
+      }
+
+      .score-badge {
+        background: rgba(255, 255, 255, 0.5);
+        backdrop-filter: blur(8px);
+        padding: 0.5rem 1rem;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      }
+
+      .game-area {
+        flex: 1; 
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        height: 55vh; /* Mobile Height */
+        width: 100%;
+      }
+
+      @media (min-width: 768px) {
+        .game-area {
+          height: 100vh;
+          width: 60%;
+        }
+      }
+
+      /* Input Area Styling */
+      .input-area {
+        background: rgba(255, 255, 255, 0.25);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 -10px 40px rgba(0,0,0,0.1);
+        border: 1px solid rgba(255,255,255,0.4);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 20;
+        
+        /* Mobile: Bottom Sheet */
+        height: 45vh; 
+        width: 100%;
+        border-top-left-radius: 40px;
+        border-top-right-radius: 40px;
+        padding-top: 1rem;
+      }
+
+      @media (min-width: 768px) {
+        /* Desktop: Side Panel */
+        .input-area {
+          height: 100vh;
+          width: 40%;
+          min-width: 350px;
+          border-radius: 0;
+          border-left: 1px solid rgba(255,255,255,0.4);
+          border-top: none;
+          box-shadow: -10px 0 40px rgba(0,0,0,0.1);
+        }
+      }
+
+      .display-box {
+        background: white;
+        border-radius: 20px;
+        padding: 0.5rem 2rem;
+        min-width: 140px;
+        text-align: center;
+        box-shadow: inset 0 2px 6px rgba(0,0,0,0.1);
+        border: 4px solid #e0e7ff;
+        margin-bottom: 1rem;
+      }
+
+      .display-text {
+        font-size: 3rem;
+        font-weight: 700;
+        color: #374151;
+        min-height: 3.5rem;
+        line-height: 1.2;
+      }
+
+      /* Bubble Styles */
+      .bubble-base {
+        position: absolute;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: inset 0 0 20px rgba(255,255,255,0.6), 0 10px 20px rgba(0,0,0,0.1);
+        border: 4px solid rgba(255,255,255,0.6);
+        cursor: default;
+      }
+
+      .bubble-shine {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.1) 20%, rgba(255, 255, 255, 0) 60%);
+      }
+
+      .bubble-text {
+        font-size: 3.5rem;
+        font-weight: 800;
+        color: white;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        z-index: 2;
+      }
+      
+      @media (min-width: 768px) {
+        .bubble-text { font-size: 5rem; }
+      }
+
+      /* Keypad Styles - Reduced to roughly half size */
+      .keypad-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px; /* Reduced gap */
+        width: 100%;
+        max-width: 180px; /* Reduced from 320px */
+        padding: 0 0.5rem;
+      }
+
+      .key-btn {
+        height: 36px; /* Reduced from 60px */
+        border-radius: 10px;
+        border: none;
+        font-family: inherit;
+        font-size: 1.25rem; /* Reduced font size */
+        font-weight: 700;
+        color: #4f46e5;
+        background: white;
+        box-shadow: 0 3px 0 #c7d2fe; /* Reduced shadow */
+        cursor: pointer;
+        transition: transform 0.1s, box-shadow 0.1s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      @media (min-width: 768px) {
+        .key-btn { height: 42px; } /* Reduced from 72px */
+      }
+
+      .key-btn:active {
+        transform: translateY(3px);
+        box-shadow: 0 0 0 #c7d2fe;
+      }
+
+      .key-btn.delete {
+        background: #fee2e2;
+        color: #ef4444;
+        box-shadow: 0 3px 0 #fecaca;
+      }
+      .key-btn.delete:active {
+        box-shadow: 0 0 0 #fecaca;
+      }
+
+      .key-btn.go {
+        background: #4ade80;
+        color: white;
+        box-shadow: 0 3px 0 #22c55e;
+        font-size: 1rem; /* Smaller text for "确定" */
+      }
+      .key-btn.go:active {
+        box-shadow: 0 0 0 #22c55e;
+      }
+
+      .feedback-text {
+        font-size: 3.5rem;
+        font-weight: 900;
+        text-shadow: 3px 3px 0 white, 0 4px 10px rgba(0,0,0,0.2);
+        letter-spacing: 2px;
+      }
+
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "framer-motion": "https://esm.sh/framer-motion@^12.23.26",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "react": "https://esm.sh/react@^19.2.3",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "lucide-react": "https://esm.sh/lucide-react@^0.561.0",
+    "react-dom": "https://esm.sh/react-dom@^19.2.3",
+    "@google/genai": "https://esm.sh/@google/genai"
+  }
+}
+</script>
+</head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
